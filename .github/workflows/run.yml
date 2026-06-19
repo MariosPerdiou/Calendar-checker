@@ -1,0 +1,36 @@
+from playwright.sync_api import sync_playwright
+import requests
+import os
+
+URL = "YOUR_GOOGLE_URL"
+
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+CHAT_ID = os.getenv("CHAT_ID")
+
+def notify(msg):
+    requests.post(
+        f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+        data={"chat_id": CHAT_ID, "text": msg}
+    )
+
+def run():
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+
+        page.goto(URL)
+
+        page.get_by_text("Jump to the next bookable date").click()
+        page.wait_for_timeout(3000)
+
+        text = page.locator("body").inner_text()
+
+        if "No availability during these days" not in text:
+            notify("🚨 APPOINTMENT AVAILABLE!\n\n" + text)
+        else:
+            print("No availability")
+
+        browser.close()
+
+if __name__ == "__main__":
+    run()
